@@ -1,0 +1,29 @@
+{
+  "experiment": "controlled_known_reference_nlms_anc",
+  "sample_rate_hz": 44100,
+  "duration_s": 20.0,
+  "target_input_snr_db": 5.0,
+  "measured_input_snr_db": 4.999999999999999,
+  "measured_output_snr_db": null,
+  "output_snr_interpretation": "Precision-limited residual; numeric SNR is not meaningful.",
+  "mse": 2.428587442213353e-33,
+  "anc_metrics": {
+    "target_input_snr_db": 5.0,
+    "calibrated_gain": 0.999999999999999,
+    "calibration_duration_s": 0.5,
+    "calibration_time_s": 0.09264870002516545,
+    "common_headroom_scale": 1.0
+  },
+  "clean_input": "C:\\Users\\TUF F16\\Downloads\\New folder (2)\\data\\1000_clean.wav",
+  "noise_reference": "C:\\Users\\TUF F16\\Downloads\\New folder (2)\\data\\1000_noise.wav",
+  "controlled_mixture": "C:\\Users\\TUF F16\\Downloads\\New folder (2)\\results\\user_audio\\1000_anc_controlled_mix.wav",
+  "nlms_output": "C:\\Users\\TUF F16\\Downloads\\New folder (2)\\results\\user_audio\\1000_anc_nlms.wav",
+  "stereo_anc_input": "C:\\Users\\TUF F16\\Downloads\\New folder (2)\\results\\user_audio\\1000_anc_stereo_input.wav",
+  "actual_noisy_recording": {
+    "path": "C:\\Users\\TUF F16\\Downloads\\New folder (2)\\data\\1-noise_speech.wav",
+    "used_for_cancellation": false,
+    "reason": "The 1000_noise.wav synthetic reference is not known to be correlated with the noise in this separate recording."
+  },
+  "actual_recording_residual_reference_mean_coherence": 0.002390951948668857,
+  "caveat": "This is an idealized controlled ANC demonstration: the mixture is created from the clean speech plus the supplied noise, and that same noise is used as the reference. It does not claim to cancel the separately recorded 1-noise_speech.wav."
+}

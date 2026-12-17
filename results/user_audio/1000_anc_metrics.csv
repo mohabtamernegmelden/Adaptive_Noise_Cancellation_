@@ -1,0 +1,2 @@
+Method,Input SNR (dB),Output SNR (dB),MSE
+NLMS adaptive noise cancellation,4.999999999999999,Precision-limited (not meaningful),2.428587442213353e-33

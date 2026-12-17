@@ -1,0 +1,155 @@
+{
+  "sampling_frequency_hz": 8000,
+  "sampling_frequency_justification": "NOIZEUS speech is natively sampled at 8 kHz; the 4 kHz Nyquist frequency covers the dataset's speech band through 3.8 kHz. DEMAND audio is anti-aliased and resampled from 16 kHz.",
+  "duration_s": 2.816125,
+  "correlation_primary_reference": 0.9284998527944653,
+  "input_diagnostics": {
+    "sample_rate_hz": 8000,
+    "sample_count": 22529,
+    "duration_s": 2.816125,
+    "primary_noise_rms_fs": 0.054150669546949304,
+    "reference_noise_rms_fs": 0.05611738256698755,
+    "primary_noise_peak_fs": 0.2098404761881094,
+    "reference_noise_peak_fs": 0.2143643091138798,
+    "primary_mixture_peak_fs": 0.9121807982662186,
+    "below_full_scale": true,
+    "zero_lag_correlation": 0.9284998527944653,
+    "max_lagged_correlation": 0.9284998527944653,
+    "correlation_at_best_lag": 0.9284998527944653,
+    "best_lag_samples": 0,
+    "best_lag_ms": 0.0,
+    "lag_convention": "Positive lag means the reference signal is delayed relative to the primary-noise signal.",
+    "lag_search_limit_samples": 64,
+    "input_snr_db": 5.000000000000001,
+    "reference_speech_content": "DEMAND environmental-noise channel; speech is absent by dataset design.",
+    "alignment": "Primary and reference noise use the same synchronized DEMAND recording interval; no correlation-based time shift was applied."
+  },
+  "mean_magnitude_squared_coherence": 0.5479855638714357,
+  "fir_verification": {
+    "Maximum Absolute Error": 1.1102230246251565e-16,
+    "Mean Absolute Error": 1.4596627213038022e-18
+  },
+  "performance": [
+    {
+      "Method": "No processing",
+      "Input SNR (dB)": 5.0,
+      "Output SNR (dB)": 5.0,
+      "SNR Improvement (dB)": 0.0,
+      "MSE": 0.002932295012382903,
+      "Residual Noise RMS (FS)": 0.054150669546949304,
+      "Noise Estimation Error RMS (FS)": null,
+      "Convergence Final/Initial MSE": null,
+      "Execution Time (s)": 1.6799982404336333e-05
+    },
+    {
+      "Method": "Butterworth",
+      "Input SNR (dB)": 5.0,
+      "Output SNR (dB)": 0.275,
+      "SNR Improvement (dB)": -4.725,
+      "MSE": 0.008704685292954775,
+      "Residual Noise RMS (FS)": 0.09329890295686641,
+      "Noise Estimation Error RMS (FS)": null,
+      "Convergence Final/Initial MSE": null,
+      "Execution Time (s)": 0.0025375999975949526
+    },
+    {
+      "Method": "LMS",
+      "Input SNR (dB)": 5.0,
+      "Output SNR (dB)": 9.738,
+      "SNR Improvement (dB)": 4.738,
+      "MSE": 0.0009848351509183808,
+      "Residual Noise RMS (FS)": 0.031382083278813415,
+      "Noise Estimation Error RMS (FS)": 0.031382083278813415,
+      "Convergence Final/Initial MSE": 0.11068610995945674,
+      "Execution Time (s)": 0.07486860000062734
+    },
+    {
+      "Method": "NLMS",
+      "Input SNR (dB)": 5.0,
+      "Output SNR (dB)": 12.408,
+      "SNR Improvement (dB)": 7.408,
+      "MSE": 0.0005325483210130319,
+      "Residual Noise RMS (FS)": 0.023077008493585818,
+      "Noise Estimation Error RMS (FS)": 0.023077008493585818,
+      "Convergence Final/Initial MSE": 0.09071757382284101,
+      "Execution Time (s)": 0.10052419998100959
+    },
+    {
+      "Method": "Calibrated NLMS",
+      "Input SNR (dB)": 5.0,
+      "Output SNR (dB)": 13.594,
+      "SNR Improvement (dB)": 8.594,
+      "MSE": 0.00040533875115157577,
+      "Residual Noise RMS (FS)": 0.02013302637835593,
+      "Noise Estimation Error RMS (FS)": 0.02013302637835593,
+      "Convergence Final/Initial MSE": null,
+      "Execution Time (s)": 0.8927432000054978
+    }
+  ],
+  "parameter_sweep": {
+    "csv": "C:\\Users\\TUF F16\\Downloads\\New folder (2)\\results\\tables\\parameter_sweep.csv",
+    "input_snr_levels_db": [
+      0.0,
+      5.0,
+      10.0
+    ],
+    "lms_step_sizes": [
+      0.001,
+      0.003,
+      0.01
+    ],
+    "nlms_step_sizes": [
+      0.005,
+      0.02,
+      0.1
+    ],
+    "filter_lengths_taps": [
+      64,
+      128,
+      256
+    ],
+    "trial_count": 54
+  },
+  "residual_rms_definition": "RMS(output-clean reference), so it includes residual noise and any speech distortion.",
+  "designed_filter": {
+    "type": "Butterworth IIR bandpass",
+    "implementation": "second-order sections",
+    "order": 8,
+    "low_cutoff_hz": 80,
+    "high_cutoff_hz": 3800,
+    "sampling_frequency_hz": 8000
+  },
+  "configuration": {
+    "random_seed": 42,
+    "filter_length": 256,
+    "lms_mu": 0.003,
+    "nlms_mu": 0.02,
+    "nlms_epsilon": 1e-08,
+    "calibrated_nlms_filter_length": 64,
+    "calibrated_nlms_mu": 0.02,
+    "butterworth_order": 8,
+    "butterworth_lowcut_hz": 80,
+    "butterworth_highcut_hz": 3800
+  },
+  "dataset_mode": "NOIZEUS_clean_AND_DEMAND_DLIVING",
+  "clean_source": "C:\\Users\\TUF F16\\Downloads\\New folder (2)\\data\\noizeus_clean\\clean\\sp01.wav",
+  "primary_noise_source": "C:\\Users\\TUF F16\\Downloads\\New folder (2)\\data\\demand_dliving\\DLIVING\\ch08.wav",
+  "reference_noise_source": "C:\\Users\\TUF F16\\Downloads\\New folder (2)\\data\\demand_dliving\\DLIVING\\ch04.wav",
+  "demand_channel_correlation": 0.9284998527944655,
+  "calibration_interval_s": [
+    0,
+    30
+  ],
+  "evaluation_interval_s": [
+    60,
+    62.816125
+  ],
+  "limitations": [
+    "This run uses official NOIZEUS clean speech and DEMAND DLIVING multichannel noise.",
+    "The experiment is an offline mix; it is not a physical microphone recording.",
+    "NOIZEUS clean speech and DEMAND noise are separate datasets.",
+    "The reference and primary noise have finite coherence, so residual noise is expected.",
+    "Butterworth bandpass filtering removes out-of-band components but does not estimate correlated noise.",
+    "A physical microphone experiment requires separate synchronization and calibration."
+  ]
+}
