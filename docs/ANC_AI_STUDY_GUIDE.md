@@ -119,11 +119,19 @@ rates and lengths, contain finite samples, and cover the required intervals.
 The pair's recorded timing is retained; the pipeline measures lag but does not
 shift the channels to maximize correlation.
 
-### Web app simulation: `app.py`
+### Web app inputs: `app.py`
 
-The user uploads clean speech and standalone noise. `app.py` resamples the
-noise if needed, trims both tracks to their overlap, then calls
-`build_simulated_anc_input()` in [src/app_processing.py](../src/app_processing.py).
+The app accepts clean speech and primary-channel noise, with an optional third
+upload for a separate, synchronized, correlated reference-noise recording.
+When the third input is present, it calls `build_correlated_anc_input()` in
+[src/app_processing.py](../src/app_processing.py): the clean speech is mixed
+with scaled primary-channel noise and the uploaded reference is passed to the
+adaptive filter. Both noise recordings should be noise-only and from the same
+scene. The app shows correlation/lag diagnostics and does not automatically
+shift the reference.
+
+If only clean speech and primary noise are uploaded, the app retains its
+controlled simulation and calls `build_simulated_anc_input()` instead.
 
 That function uses the simulated primary path:
 
@@ -139,9 +147,10 @@ short echoes. The source reference is scaled to the primary-noise level, and a
 common gain is applied for headroom. The app uses `d[n]` and `x[n]` for
 adaptation. It uses the known clean speech only for previews and evaluation.
 
-The app's correlation/lag display is calculated from the generated full
-primary and reference. It is a useful diagnostic, but it is not a
-noise-only-coherence measurement because the primary includes speech.
+For the uploaded-reference mode, the app derives primary noise as
+`mixture - clean speech` and measures correlation/lag against the reference.
+This is a noise-only diagnostic because the clean signal is known in the
+controlled mix, but correlation still does not guarantee ANC performance.
 
 ### A third, separate controlled script
 

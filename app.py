@@ -12,6 +12,7 @@ import streamlit as st
 
 from src.app_processing import (
     auto_select_nlms_parameters,
+    build_correlated_anc_input,
     build_simulated_anc_input,
 )
 from src.audio import correlation_diagnostics, resample_audio, rms, snr
@@ -215,19 +216,36 @@ def plot_performance_vs_input_snr(
     fs: int,
     filter_length: int,
     nlms_mu: float,
+    reference_noise: np.ndarray | None = None,
 ) -> None:
-    sample_count = min(clean.size, source_noise.size, PERFORMANCE_SEGMENT_SECONDS * fs)
+    sample_count = min(
+        clean.size,
+        source_noise.size,
+        reference_noise.size if reference_noise is not None else source_noise.size,
+        PERFORMANCE_SEGMENT_SECONDS * fs,
+    )
     sweep_clean = clean[:sample_count]
     sweep_noise = source_noise[:sample_count]
+    sweep_reference_noise = (
+        reference_noise[:sample_count] if reference_noise is not None else None
+    )
     lms_snr_values = []
     nlms_snr_values = []
 
     for target_snr_db in PERFORMANCE_SNR_LEVELS_DB:
-        trial_clean, reference, mixture, _ = build_simulated_anc_input(
-            sweep_clean,
-            sweep_noise,
-            target_snr_db,
-        )
+        if sweep_reference_noise is None:
+            trial_clean, reference, mixture, _ = build_simulated_anc_input(
+                sweep_clean,
+                sweep_noise,
+                target_snr_db,
+            )
+        else:
+            trial_clean, reference, mixture, _ = build_correlated_anc_input(
+                sweep_clean,
+                sweep_noise,
+                sweep_reference_noise,
+                target_snr_db,
+            )
         _, lms_output, _, _ = lms(
             mixture,
             reference,
@@ -291,6 +309,7 @@ def render_anc_graphs(
     source_noise: np.ndarray,
     filter_length: int,
     nlms_mu: float,
+    paired_reference_noise: np.ndarray | None = None,
 ) -> None:
     plot_time_series(
         "1. Clean Speech vs. Noisy Speech — Time Domain",
@@ -351,6 +370,7 @@ def render_anc_graphs(
         fs,
         filter_length,
         nlms_mu,
+        reference_noise=paired_reference_noise,
     )
 
 
@@ -361,6 +381,7 @@ def run_reference_anc(
     key_prefix: str,
     clean_reference: np.ndarray,
     source_noise: np.ndarray,
+    paired_reference_noise: np.ndarray | None = None,
 ) -> None:
     """Render recommended controls and adaptively cancel aligned mono inputs."""
     process_input = np.column_stack((primary, reference))
@@ -370,15 +391,27 @@ def run_reference_anc(
     reference_processed = process_input[:, 1]
     clean_processed = resample_audio(clean_reference, sample_rate, TARGET_FS)
     source_noise_processed = resample_audio(source_noise, sample_rate, TARGET_FS)
+    paired_reference_processed = (
+        resample_audio(paired_reference_noise, sample_rate, TARGET_FS)
+        if paired_reference_noise is not None
+        else None
+    )
     if (
         primary_processed.shape != clean_processed.shape
         or primary_processed.shape != source_noise_processed.shape
+        or (
+            paired_reference_processed is not None
+            and primary_processed.shape != paired_reference_processed.shape
+        )
     ):
-        st.error("Clean speech, source noise, and primary input must be aligned.")
+        st.error(
+            "Clean speech, primary noise, reference noise, and primary input "
+            "must be aligned."
+        )
         return
     try:
         diagnostics = correlation_diagnostics(
-            primary_processed,
+            primary_processed - clean_processed,
             reference_processed,
             TARGET_FS,
             max_lag_samples=64,
@@ -388,9 +421,9 @@ def run_reference_anc(
         return
 
     st.caption(
-        "Input diagnostics use the uploaded primary and reference channels. "
-        "Because the primary includes speech, these correlations are screening "
-        "values, not a direct measurement of noise-only coherence."
+        "Correlation is measured between the known primary noise "
+        "(primary mixture minus clean speech) and the reference. It is a "
+        "diagnostic, not a guarantee of cancellation."
     )
     diagnostic_columns = st.columns(4)
     diagnostic_columns[0].metric(
@@ -541,6 +574,7 @@ def run_reference_anc(
                 source_noise_processed,
                 int(filter_length),
                 float(mu),
+                paired_reference_processed,
             )
             st.caption(
                 "Waveform and convergence plots use the full recording; "
@@ -570,13 +604,15 @@ def validate_duration(samples: int, sample_rate: int, label: str) -> bool:
 st.set_page_config(page_title="Adaptive Noise Cancellation", page_icon="🔊")
 st.title("Adaptive Noise Cancellation")
 st.write(
-    "Upload clean speech and standalone noise. The app builds a noisy primary "
-    "signal with a simulated delayed/echoed noise path. NLMS sees only the "
-    "primary and reference channels and adapts online."
+    "Upload clean speech and primary-channel noise. You may also upload a "
+    "separate correlated reference-noise recording for the adaptive filter."
 )
 st.info(
-    "The clean and noise files construct a simulation; they are not supplied "
-    "to NLMS as separate clean/noise labels."
+    "With a reference-noise upload, the primary mixture is clean speech plus "
+    "the primary-noise recording, and the uploaded reference is passed to LMS/"
+    "NLMS. The recordings should be noise-only, synchronized, and captured "
+    "from the same noise scene. Without that upload, the app uses its existing "
+    "simulated acoustic path to create a reference from the primary-noise file."
 )
 clean_upload = st.file_uploader(
     "Upload clean speech",
@@ -584,9 +620,19 @@ clean_upload = st.file_uploader(
     key="clean_speech_upload",
 )
 noise_upload = st.file_uploader(
-    "Upload standalone noise",
+    "Upload primary-channel noise",
     type=AUDIO_TYPES,
-    key="standalone_noise_upload",
+    key="primary_noise_upload",
+    help="Noise used to construct the noisy primary together with clean speech.",
+)
+reference_noise_upload = st.file_uploader(
+    "Upload correlated reference noise (optional)",
+    type=AUDIO_TYPES,
+    key="reference_noise_upload",
+    help=(
+        "A separate noise-only recording from the same scene, synchronized "
+        "with the primary-channel noise. Speech should not be present."
+    ),
 )
 target_snr = st.slider(
     "Target mixture SNR (dB)",
@@ -600,9 +646,19 @@ if clean_upload is not None and noise_upload is not None:
         noise_upload, "Noise file"
     ):
         st.stop()
+    if reference_noise_upload is not None and not valid_upload(
+        reference_noise_upload, "Reference noise file"
+    ):
+        st.stop()
     try:
         clean_channels, clean_fs = read_uploaded_audio(clean_upload)
         noise_channels, noise_fs = read_uploaded_audio(noise_upload)
+        if reference_noise_upload is not None:
+            reference_noise_channels, reference_noise_fs = read_uploaded_audio(
+                reference_noise_upload
+            )
+        else:
+            reference_noise_channels, reference_noise_fs = None, None
     except (RuntimeError, ValueError) as error:
         st.error(f"Could not decode an uploaded audio file: {error}")
         st.stop()
@@ -610,39 +666,83 @@ if clean_upload is not None and noise_upload is not None:
         st.stop()
     if not validate_duration(noise_channels.shape[0], noise_fs, "Noise"):
         st.stop()
+    if reference_noise_channels is not None and not validate_duration(
+        reference_noise_channels.shape[0],
+        reference_noise_fs,
+        "Reference noise",
+    ):
+        st.stop()
 
     clean = np.mean(clean_channels, axis=1)
     noise = np.mean(noise_channels, axis=1)
     if noise_fs != clean_fs:
         noise = resample_audio(noise, noise_fs, clean_fs)
-    sample_count = min(clean.size, noise.size)
+    reference_noise = None
+    if reference_noise_channels is not None:
+        reference_noise = np.mean(reference_noise_channels, axis=1)
+        if reference_noise_fs != clean_fs:
+            reference_noise = resample_audio(
+                reference_noise, reference_noise_fs, clean_fs
+            )
+    sample_count = min(
+        clean.size,
+        noise.size,
+        reference_noise.size if reference_noise is not None else noise.size,
+    )
     if sample_count < 512:
         st.error("The overlapping audio must contain at least 512 samples.")
         st.stop()
     clean, noise = clean[:sample_count], noise[:sample_count]
     try:
-        clean, noise_reference, mixture, simulation_info = (
-            build_simulated_anc_input(clean, noise, float(target_snr))
-        )
+        if reference_noise is None:
+            clean, noise_reference, mixture, input_info = (
+                build_simulated_anc_input(clean, noise, float(target_snr))
+            )
+        else:
+            reference_noise = reference_noise[:sample_count]
+            clean, noise_reference, mixture, input_info = (
+                build_correlated_anc_input(
+                    clean,
+                    noise,
+                    reference_noise,
+                    float(target_snr),
+                )
+            )
     except ValueError as error:
-        st.error(f"Could not prepare the clean/noise inputs: {error}")
+        st.error(f"Could not prepare the ANC inputs: {error}")
         st.stop()
 
     st.subheader("Preview before ANC")
-    preview_columns = st.columns(3)
+    preview_columns = st.columns(4 if reference_noise is not None else 3)
     with preview_columns[0]:
         st.write("Clean speech")
         st.audio(wav_bytes(clean, clean_fs), format="audio/wav")
     with preview_columns[1]:
-        st.write("Scaled source noise")
-        st.audio(wav_bytes(noise_reference, clean_fs), format="audio/wav")
-    with preview_columns[2]:
+        st.write("Primary-channel noise")
+        primary_noise_scaled = mixture - clean
+        st.audio(wav_bytes(primary_noise_scaled, clean_fs), format="audio/wav")
+    if reference_noise is not None:
+        with preview_columns[2]:
+            st.write("Uploaded reference noise")
+            st.audio(wav_bytes(noise_reference, clean_fs), format="audio/wav")
+        mixture_column = preview_columns[3]
+    else:
+        mixture_column = preview_columns[2]
+    with mixture_column:
         st.write("Primary mixture")
         st.audio(wav_bytes(mixture, clean_fs), format="audio/wav")
-    st.caption(
-        f"Simulated primary noise path: "
-        f"{int(simulation_info['primary_path_taps'])}-tap delayed/echoed path."
-    )
+    if reference_noise is None:
+        st.caption(
+            f"Simulation mode: primary noise uses a "
+            f"{int(input_info['primary_path_taps'])}-tap delayed/echoed path; "
+            "reference is generated from the same uploaded noise."
+        )
+    else:
+        st.caption(
+            "Three-input mode: the uploaded primary noise is mixed with clean "
+            "speech, and the separate uploaded reference noise is used directly "
+            "as the adaptive filter input. The app does not time-shift it."
+        )
     run_reference_anc(
         mixture,
         noise_reference,
@@ -650,6 +750,7 @@ if clean_upload is not None and noise_upload is not None:
         key_prefix="simulation",
         clean_reference=clean,
         source_noise=noise,
+        paired_reference_noise=reference_noise,
     )
 
 st.divider()

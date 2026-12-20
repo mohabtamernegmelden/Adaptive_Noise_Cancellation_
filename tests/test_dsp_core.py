@@ -6,12 +6,14 @@ from scipy import signal
 from src.audio import (
     butterworth_bandpass,
     correlation_coefficient,
+    correlation_diagnostics,
     mse,
     snr,
 )
 from src.app_processing import (
     auto_select_nlms_parameters,
     build_and_cancel_test_mix,
+    build_correlated_anc_input,
     build_simulated_anc_input,
     stereo_nlms,
 )
@@ -105,6 +107,31 @@ class DSPCoreTests(unittest.TestCase):
         )
         self.assertGreater(snr(clean, enhanced), snr(clean, primary) + 6.0)
         self.assertFalse(np.allclose(enhanced, clean, atol=1e-4))
+
+    def test_uploaded_reference_noise_is_used_for_separate_noise_pair(self):
+        rng = np.random.default_rng(42)
+        speech = 0.2 * rng.standard_normal(8000)
+        primary_noise = rng.standard_normal(8000)
+        reference_noise = signal.lfilter([0.0, 0.8, 0.2], [1.0], primary_noise)
+
+        clean, reference, primary, _ = build_correlated_anc_input(
+            speech, primary_noise, reference_noise, target_snr_db=5.0
+        )
+
+        self.assertAlmostEqual(snr(clean, primary), 5.0, places=1)
+        self.assertEqual(reference.shape, primary.shape)
+        self.assertGreater(
+            correlation_diagnostics(
+                primary - clean, reference, 8000, max_lag_samples=8
+            )["max_lagged_correlation"],
+            0.95,
+        )
+
+    def test_correlated_input_rejects_silent_reference(self):
+        speech = np.ones(512)
+        noise = np.random.default_rng(43).standard_normal(512)
+        with self.assertRaisesRegex(ValueError, "reference noise has no energy"):
+            build_correlated_anc_input(speech, noise, np.zeros(512), 5.0)
 
 
 if __name__ == "__main__":

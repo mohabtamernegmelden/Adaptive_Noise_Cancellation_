@@ -155,6 +155,56 @@ def build_simulated_anc_input(
     }
 
 
+def build_correlated_anc_input(
+    speech: np.ndarray,
+    primary_noise: np.ndarray,
+    reference_noise: np.ndarray,
+    target_snr_db: float,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict[str, float]]:
+    """Build an ANC mixture from separate, aligned primary/reference noise files."""
+    speech = np.asarray(speech, dtype=np.float64)
+    primary_noise = np.asarray(primary_noise, dtype=np.float64)
+    reference_noise = np.asarray(reference_noise, dtype=np.float64)
+    if speech.ndim != 1 or primary_noise.ndim != 1 or reference_noise.ndim != 1:
+        raise ValueError("speech and noise inputs must be mono")
+    if speech.size == 0 or primary_noise.size == 0 or reference_noise.size == 0:
+        raise ValueError("speech and noise inputs must not be empty")
+    if (
+        not np.all(np.isfinite(speech))
+        or not np.all(np.isfinite(primary_noise))
+        or not np.all(np.isfinite(reference_noise))
+    ):
+        raise ValueError("speech and noise inputs must contain only finite samples")
+
+    sample_count = min(speech.size, primary_noise.size, reference_noise.size)
+    speech = speech[:sample_count]
+    primary_noise = primary_noise[:sample_count]
+    reference_noise = reference_noise[:sample_count]
+    if float(np.sqrt(np.mean(reference_noise ** 2))) == 0:
+        raise ValueError("reference noise has no energy")
+
+    scaled_primary_noise = set_noise_level(speech, primary_noise, target_snr_db)
+    noise_gain = (
+        float(np.sqrt(np.mean(scaled_primary_noise ** 2)))
+        / float(np.sqrt(np.mean(primary_noise ** 2)))
+    )
+    reference = reference_noise * noise_gain
+    mixture = speech + scaled_primary_noise
+    peak = max(
+        float(np.max(np.abs(mixture))),
+        float(np.max(np.abs(reference))),
+    )
+    headroom_scale = min(1.0, 0.999 / peak) if peak > 0 else 1.0
+    speech = speech * headroom_scale
+    reference = reference * headroom_scale
+    mixture = mixture * headroom_scale
+    return speech, reference, mixture, {
+        "target_input_snr_db": float(target_snr_db),
+        "reference_gain": noise_gain,
+        "common_headroom_scale": headroom_scale,
+    }
+
+
 def cancel_controlled_mix(mixture: np.ndarray, noise_reference: np.ndarray,
                           fs: int, target_snr_db: float,
                           calibration_seconds: float

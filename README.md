@@ -119,18 +119,27 @@ py -m pip install -r requirements.txt
 py -m streamlit run app.py
 ```
 
-The app has one mode: upload clean speech and standalone noise, choose the
-target SNR, preview the clean speech, scaled noise, and primary mixture, then
-run online NLMS. The simulated primary noise passes through a short delayed
-echo path while the reference captures the source noise, so they are related
-but not identical. NLMS receives only the mixture and reference, not the
-clean/noise labels. Target SNR defaults to 5 dB; filter length and step size
-default to values selected automatically from the signals, and remain
-adjustable. This is a simulation, not microphone ANC.
+The app accepts clean speech, primary-channel noise, and an optional separate
+correlated reference-noise recording. With three files, it mixes the clean
+speech with scaled primary noise and uses the uploaded reference directly;
+the noise recordings should be synchronized, noise-only, and captured from
+the same noise scene. The app reports correlation and lag diagnostics but
+does not shift recordings automatically. If no reference-noise file is
+provided, it retains the two-file simulation: a delayed/echoed primary path
+is generated from the uploaded noise, with a related reference derived from
+that source. LMS/NLMS receive only the primary mixture and reference; clean
+speech is used only for evaluation. This remains offline processing, not
+physical microphone ANC.
 
 The app shows RMS and zero-lag/peak lagged correlation for the generated
 primary/reference pair. Positive lag means the reference is delayed relative
 to the primary; the app does not automatically time-shift signals.
+
+Ready-to-upload sample files are in `data/app_demo/`; three longer,
+approximately 27–29 second sets are in `data/app_demo/long_demos/`. Each demo
+folder contains one clean-speech file and its synchronized DEMAND primary and
+reference noise pair. See `data/app_demo/README.md` for file mapping and
+dataset attribution.
 
 After processing, the app displays the requested time-domain, spectrogram, FFT,
 convergence, noise-estimate, SNR-comparison, and input-SNR-sweep graphs. The

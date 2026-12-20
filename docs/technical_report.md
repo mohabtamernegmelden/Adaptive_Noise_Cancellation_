@@ -63,17 +63,24 @@ NLMS result trains the adaptive FIR filter on a DEMAND noise-only interval,
 then applies that filter to the evaluation primary/reference channels. This
 remains an ANC method; it does not apply a spectral denoising postfilter.
 
-The local application provides one input path: clean-speech and standalone-noise
-uploads used to create a controlled simulation. Primary-channel noise passes
-through a short delayed/echoed path while the reference contains the source
-noise. NLMS receives only the noisy primary and reference, not the clean target
-or noise labels; this is a model, not a physical microphone recording. The app
-shows RMS and correlation/lag diagnostics for the generated pair, recommends
-filter length and step size from a held-out residual check, and allows the user
-to adjust the settings. After processing, it plots the primary inputs, LMS/NLMS
-outputs and estimates, convergence, FFT and spectrogram comparisons, SNR
-comparison, and performance over 0/5/10 dB input SNR. The sweep uses the first
-10 seconds, LMS step size 0.003, and the selected NLMS settings.
+The local application accepts clean speech and primary-channel noise, plus an
+optional separate reference-noise upload. In three-input mode the primary
+noise is scaled to the target SNR and mixed with clean speech; the uploaded
+reference is scaled by the same gain and used as the adaptive input. For valid
+ANC, primary and reference noise recordings should be synchronized, noise-only,
+and correlated. The app displays noise-only correlation/lag diagnostics and
+does not shift recordings automatically. Without the third upload, the
+two-input controlled simulation remains available: primary noise passes
+through a short delayed/echoed path and the reference is derived from the same
+source noise.
+
+LMS/NLMS receive only the noisy primary and reference, not the clean target.
+The app recommends filter length and step size from a held-out residual check
+and lets the user adjust them. It plots the primary inputs, LMS/NLMS outputs
+and estimates, convergence, FFT and spectrogram comparisons, SNR comparison,
+and performance over 0/5/10 dB input SNR. The sweep uses the first 10 seconds,
+LMS step size 0.003, and the selected NLMS settings. Both input modes are
+offline simulations, not physical microphone ANC.
 
 The app automatically selects filter length and step size by training candidate
 NLMS filters on an initial segment and comparing residual error on a separate

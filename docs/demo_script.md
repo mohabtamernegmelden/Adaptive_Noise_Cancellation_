@@ -34,11 +34,15 @@ noise remains because reference coherence is limited.
 
 State that the default run mixes separate NOIZEUS/DEMAND sources offline. Explain
 the dataset metadata, licensing, synchronization, and correlation limitations.
-For an interactive demonstration, upload clean speech and standalone noise in
-the web app, explain the simulated delayed/echoed path, and show its waveform,
-spectrogram, FFT, convergence, noise-estimate, and SNR graphs. This app mode is
-not a physical microphone test. Do not claim it processes `1-noise_speech.wav`:
-that file has no suitable reference among the provided recordings.
+For an interactive demonstration, upload clean speech, primary-channel noise,
+and (if available) a separate synchronized, correlated reference-noise
+recording. Explain that the third file is used as the adaptive filter input;
+the app checks correlation and lag but does not automatically time-shift it.
+If you upload only two files, the app instead generates a delayed/echoed
+primary path and a related reference from the noise source. Show its waveform,
+spectrogram, FFT, convergence, noise-estimate, and SNR graphs. Neither mode is
+a physical microphone test. Do not claim it processes `1-noise_speech.wav`
+unless you have captured and validated a suitable synchronized reference.
 
 ## 4:00-4:30 - Conclusion
 
